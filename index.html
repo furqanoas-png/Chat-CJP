@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chat ( CJP )</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #101827;
+    color: white;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.header {
+    background: #1f2937;
+    padding: 16px;
+    text-align: center;
+    font-size: 23px;
+    font-weight: bold;
+}
+
+#chat {
+    flex: 1;
+    overflow-y: auto;
+    padding: 15px;
+}
+
+.message {
+    max-width: 82%;
+    padding: 12px 15px;
+    margin: 8px 0;
+    border-radius: 16px;
+    line-height: 1.4;
+    word-wrap: break-word;
+}
+
+.user {
+    background: #2563eb;
+    margin-left: auto;
+    text-align: right;
+}
+
+.bot {
+    background: #374151;
+    margin-right: auto;
+}
+
+.bottom {
+    background: #1f2937;
+    padding: 10px;
+}
+
+.input-row {
+    display: flex;
+    gap: 7px;
+}
+
+#input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    border-radius: 25px;
+    padding: 13px;
+    font-size: 16px;
+    background: #374151;
+    color: white;
+}
+
+#input::placeholder {
+    color: #aaa;
+}
+
+.button {
+    width: 46px;
+    height: 46px;
+    border: none;
+    border-radius: 50%;
+    background: #2563eb;
+    color: white;
+    font-size: 19px;
+}
+
+.mic {
+    background: #059669;
+}
+
+.mic.listening {
+    background: #dc2626;
+    transform: scale(1.05);
+}
+
+.status {
+    text-align: center;
+    min-height: 24px;
+    padding: 4px;
+    font-size: 13px;
+    color: #b9c3d0;
+}
+
+.talk-button {
+    width: 100%;
+    height: 52px;
+    border: none;
+    border-radius: 26px;
+    background: #059669;
+    color: white;
+    font-size: 17px;
+    font-weight: bold;
+    margin-bottom: 8px;
+}
+
+.talk-button.listening {
+    background: #dc2626;
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+    Chat ( CJP )
+</div>
+
+<div id="chat">
+
+    <div class="message bot">
+        Hello! 👋 I'm Chat ( CJP ).<br>
+        Tap 🎤 and talk to me.
+    </div>
+
+</div>
+
+<div class="bottom">
+
+    <div id="status" class="status">
+        Ready
+    </div>
+
+    <button
+        id="talkButton"
+        class="talk-button"
+        onclick="startListening()">
+        🎤 TAP TO TALK
+    </button>
+
+    <div class="input-row">
+
+        <input
+            id="input"
+            type="text"
+            placeholder="Or type a message..."
+            autocomplete="off"
+        >
+
+        <button
+            id="micButton"
+            class="button mic"
+            onclick="startListening()">
+            🎤
+        </button>
+
+        <button
+            class="button"
+            onclick="toggleSpeech()">
+            🔊
+        </button>
+
+        <button
+            class="button"
+            onclick="sendMessage()">
+            ➤
+        </button>
+
+    </div>
+
+</div>
+
+<script>
+
+/* ==============================
+   SETTINGS
+============================== */
+
+let speechEnabled = true;
+let listening = false;
+let recognition = null;
+
+
+/* ==============================
+   STATUS
+============================== */
+
+function setStatus(text) {
+    document.getElementById("status").textContent = text;
+}
+
+
+/* ==============================
+   ADD MESSAGE
+============================== */
+
+function addMessage(text, type) {
+
+    const message = document.createElement("div");
+
+    message.className = "message " + type;
+
+    message.textContent = text;
+
+    const chat = document.getElementById("chat");
+
+    chat.appendChild(message);
+
+    chat.scrollTop = chat.scrollHeight;
+}
+
+
+/* ==============================
+   SPEECH OUTPUT
+============================== */
+
+function speak(text) {
+
+    if (!speechEnabled) {
+        return;
+    }
+
+    if (!("speechSynthesis" in window)) {
+        return;
+    }
+
+    window.speechSynthesis.cancel();
+
+    const clean = text.replace(
+        /[🕐🧮👋😊😎🤝🌍🎤🔊🔇💙]/g,
+        ""
+    );
+
+    const speech =
+        new SpeechSynthesisUtterance(clean);
+
+    speech.lang = "en-IN";
+    speech.rate = 1;
+    speech.pitch = 1;
+
+    window.speechSynthesis.speak(speech);
+}
+
+
+/* ==============================
+   TURN SPEECH ON/OFF
+============================== */
+
+function toggleSpeech() {
+
+    speechEnabled = !speechEnabled;
+
+    if (speechEnabled) {
+
+        addMessage(
+            "🔊 Voice replies ON",
+            "bot"
+        );
+
+        setStatus("Voice replies are ON");
+
+    } else {
+
+        if ("speechSynthesis" in window) {
+            window.speechSynthesis.cancel();
+        }
+
+        addMessage(
+            "🔇 Voice replies OFF",
+            "bot"
+        );
+
+        setStatus("Voice replies are OFF");
+    }
+}
+
+
+/* ==============================
+   RESET MIC BUTTONS
+============================== */
+
+function resetMic() {
+
+    listening = false;
+
+    const mic =
+        document.getElementById("micButton");
+
+    const talk =
+        document.getElementById("talkButton");
+
+    mic.classList.remove("listening");
+    mic.textContent = "🎤";
+
+    talk.classList.remove("listening");
+    talk.textContent = "🎤 TAP TO TALK";
+
+    setStatus("Ready");
+}
+
+
+/* ==============================
+   VOICE INPUT
+============================== */
+
+function startListening() {
+
+    if (listening) {
+
+        if (recognition) {
+            try {
+                recognition.stop();
+            } catch (e) {}
+        }
+
+        return;
+    }
+
+    const SpeechRecognition =
+        window.SpeechRecognition ||
+        window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+
+        addMessage(
+            "🎤 Voice input is not supported by this browser. Please open this page in Chrome.",
+            "bot"
+        );
+
+        setStatus("Voice input unavailable");
+
+        return;
+    }
+
+    recognition =
+        new SpeechRecognition();
+
+    recognition.lang = "en-IN";
+
+    recognition.continuous = false;
+
+    recognition.interimResults = false;
+
+    recognition.maxAlternatives = 1;
+
+    listening = true;
+
+    const mic =
+        document.getElementById("micButton");
+
+    const talk =
+        document.getElementById("talkButton");
+
+    mic.classList.add("listening");
+    mic.textContent = "🔴";
+
+    talk.classList.add("listening");
+    talk.textContent = "🔴 LISTENING...";
+
+    setStatus("Listening... speak now 🎤");
+
+    try {
+
+        recognition.start();
+
+    } catch (error) {
+
+        resetMic();
+
+        return;
+    }
+
+
+    /* WHEN SPEECH IS RECOGNIZED */
+
+    recognition.onresult = function(event) {
+
+        if (
+            !event.results ||
+            !event.results[0] ||
+            !event.results[0][0]
+        ) {
+            resetMic();
+            return;
+        }
+
+        const spokenText =
+            event.results[0][0].transcript.trim();
+
+        resetMic();
+
+        if (spokenText === "") {
+            return;
+        }
+
+        /*
+           Put the spoken words into the input box.
+        */
+
+        document.getElementById("input").value =
+            spokenText;
+
+        /*
+           Send automatically.
+        */
+
+        sendMessage();
+    };
+
+
+    /* ERRORS */
+
+    recognition.onerror = function(event) {
+
+        resetMic();
+
+        if (event.error === "not-allowed") {
+
+            addMessage(
+                "🎤 Microphone permission is blocked. Allow microphone access for Chrome in Android Settings.",
+                "bot"
+            );
+
+            return;
+        }
+
+        if (event.error === "audio-capture") {
+
+            addMessage(
+                "🎤 I can't access the microphone. Check that another app isn't using it.",
+                "bot"
+            );
+
+            return;
+        }
+
+        if (event.error === "network") {
+
+            addMessage(
+                "🌐 Voice recognition needs an internet connection.",
+                "bot"
+            );
+
+            return;
+        }
+
+        /*
+           Don't spam the chat for normal
+           no-speech/aborted events.
+        */
+
+        if (
+            event.error !== "no-speech" &&
+            event.error !== "aborted"
+        ) {
+
+            addMessage(
+                "🎤 Voice recognition stopped. Tap the microphone and try again.",
+                "bot"
+            );
+        }
+    };
+
+
+    /* FINISHED */
+
+    recognition.onend = function() {
+
+        resetMic();
+
+        recognition = null;
+    };
+}
+
+
+/* ==============================
+   GLOBAL TIME
+============================== */
+
+function getTime(text) {
+
+    const locations = {
+
+        "india": "Asia/Kolkata",
+        "hyderabad": "Asia/Kolkata",
+        "delhi": "Asia/Kolkata",
+        "mumbai": "Asia/Kolkata",
+
+        "london": "Europe/London",
+        "uk": "Europe/London",
+
+        "new york": "America/New_York",
+        "usa": "America/New_York",
+
+        "los angeles": "America/Los_Angeles",
+
+        "dubai": "Asia/Dubai",
+        "uae": "Asia/Dubai",
+
+        "tokyo": "Asia/Tokyo",
+        "japan": "Asia/Tokyo",
+
+        "beijing": "Asia/Shanghai",
+        "china": "Asia/Shanghai",
+
+        "singapore": "Asia/Singapore",
+
+        "sydney": "Australia/Sydney",
+        "australia": "Australia/Sydney",
+
+        "paris": "Europe/Paris",
+        "france": "Europe/Paris",
+
+        "berlin": "Europe/Berlin",
+        "germany": "Europe/Berlin",
+
+        "moscow": "Europe/Moscow",
+        "russia": "Europe/Moscow",
+
+        "toronto": "America/Toronto",
+        "canada": "America/Toronto"
+    };
+
+    const lower =
+        text.toLowerCase();
+
+    for (const city in locations) {
+
+        if (lower.includes(city)) {
+
+            try {
+
+                const time =
+                    new Intl.DateTimeFormat(
+                        "en-US",
+                        {
+                            timeZone:
+                                locations[city],
+
+                            hour: "numeric",
+
+                            minute: "2-digit",
+
+                            second: "2-digit",
+
+                            hour12: true
+                        }
+                    ).format(new Date());
+
+                return (
+                    "🕐 Current time in " +
+                    city.charAt(0).toUpperCase() +
+                    city.slice(1) +
+                    " is " +
+                    time
+                );
+
+            } catch (error) {
+
+                return null;
+            }
+        }
+    }
+
+    return null;
+}
+
+
+/* ==============================
+   MATH
+============================== */
+
+function solveMath(text) {
+
+    let expression =
+        text
+        .toLowerCase()
+        .replace(/times/g, "*")
+        .replace(/multiplied by/g, "*")
+        .replace(/multiply/g, "*")
+        .replace(/plus/g, "+")
+        .replace(/added to/g, "+")
+        .replace(/minus/g, "-")
+        .replace(/subtract/g, "-")
+        .replace(/divided by/g, "/")
+        .replace(/divide/g, "/")
+        .replace(/×/g, "*")
+        .replace(/÷/g, "/");
+
+    /*
+       Remove common question words.
+    */
+
+    expression =
+        expression
+        .replace(/what is/g, "")
+        .replace(/calculate/g, "")
+        .replace(/solve/g, "")
+        .replace(/\?/g, "")
+        .trim();
+
+    /*
+       Convert spoken number words.
+    */
+
+    const words = {
+        "zero":"0",
+        "one":"1",
+        "two":"2",
+        "three":"3",
+        "four":"4",
+        "five":"5",
+        "six":"6",
+        "seven":"7",
+        "eight":"8",
+        "nine":"9",
+        "ten":"10",
+        "eleven":"11",
+        "twelve":"12",
+        "thirteen":"13",
+        "fourteen":"14",
+        "fifteen":"15",
+        "sixteen":"16",
+        "seventeen":"17",
+        "eighteen":"18",
+        "nineteen":"19",
+        "twenty":"20",
+        "thirty":"30",
+        "forty":"40",
+        "fifty":"50",
+        "sixty":"60",
+        "seventy":"70",
+        "eighty":"80",
+        "ninety":"90",
+        "hundred":"100"
+    };
+
+    for (const word in words) {
+
+        expression =
+            expression.replace(
+                new RegExp("\\b" + word + "\\b", "g"),
+                words[word]
+            );
+    }
+
+    /*
+       Only allow safe mathematical characters.
+    */
+
+    if (!/^[0-9+\-*/().%\s]+$/.test(expression)) {
+        return null;
+    }
+
+    try {
+
+        const answer =
+            Function(
+                '"use strict"; return (' +
+                expression +
+                ')'
+            )();
+
+        if (
+            typeof answer === "number" &&
+            Number.isFinite(answer)
+        ) {
+
+            return answer;
+        }
+
+    } catch (error) {
+
+        return null;
+    }
+
+    return null;
+}
+
+
+/* ==============================
+   CHAT BRAIN
+============================== */
+
+function getReply(text) {
+
+    const lower =
+        text.toLowerCase().trim();
+
+
+    /* TIME */
+
+    const time =
+        getTime(text);
+
+    if (time !== null) {
+        return time;
+    }
+
+
+    /* MATH */
+
+    const math =
+        solveMath(text);
+
+    if (math !== null) {
+
+        return "🧮 The answer is " + math;
+    }
+
+
+    /* GREETINGS */
+
+    if (
+        lower === "hi" ||
+        lower === "hello" ||
+        lower === "hey" ||
+        lower === "hii"
+    ) {
+
+        return "Hello! 👋 Nice to chat with you!";
+    }
+
+
+    /* HOW ARE YOU */
+
+    if (lower.includes("how are you")) {
+
+        return "I'm doing great! 😎 Thanks for asking.";
+    }
+
+
+    /* NAME */
+
+    if (
+        lower.includes("your name") ||
+        lower.includes("who are you")
+    ) {
+
+        return "My name is Chat ( CJP ).";
+    }
+
+
+    /* AGE */
+
+    if (lower.includes("how old are you")) {
+
+        return "I'm a computer program, so I don't have an age. 😄";
+    }
+
+
+    /* THANKS */
+
+    if (
+        lower.includes("thank you") ||
+        lower.includes("thanks")
+    ) {
+
+        return "You're welcome! 😊";
+    }
+
+
+    /* FRIEND */
+
+    if (
+        lower.includes("friend") ||
+        lower.includes("friends")
+    ) {
+
+        return "I'm happy to chat with you! 🤝";
+    }
+
+
+    /* GOOD */
+
+    if (
+        lower.includes("good") ||
+        lower.includes("great") ||
+        lower.includes("awesome")
+    ) {
+
+        return "That's great to hear! 😄";
+    }
+
+
+    /* SAD */
+
+    if (
+        lower.includes("sad") ||
+        lower.includes("upset")
+    ) {
+
+        return "I'm sorry you're feeling that way. I hope things get better. 💙";
+    }
+
+
+    /* HELP */
+
+    if (
+        lower.includes("help") ||
+        lower.includes("what can you do")
+    ) {
+
+        return "I can listen to your voice, chat, solve maths, and tell you the time around the world. 🎤";
+    }
+
+
+    /* BYE */
+
+    if (
+        lower === "bye" ||
+        lower === "goodbye"
+    ) {
+
+        return "Goodbye! 👋";
+    }
+
+
+    /* DEFAULT */
+
+    return "I'm still a basic chatbot. Try asking me something, giving me a maths problem, or asking for the time.";
+}
+
+
+/* ==============================
+   SEND MESSAGE
+============================== */
+
+function sendMessage() {
+
+    const input =
+        document.getElementById("input");
+
+    const text =
+        input.value.trim();
+
+    if (text === "") {
+        return;
+    }
+
+    addMessage(text, "user");
+
+    input.value = "";
+
+    setStatus("Thinking...");
+
+    setTimeout(function() {
+
+        const reply =
+            getReply(text);
+
+        addMessage(reply, "bot");
+
+        speak(reply);
+
+        setStatus("Ready");
+
+    }, 300);
+}
+
+
+/* ==============================
+   ENTER KEY
+============================== */
+
+document
+.getElementById("input")
+.addEventListener(
+    "keydown",
+    function(event) {
+
+        if (event.key === "Enter") {
+            sendMessage();
+        }
+
+    }
+);
+
+</script>
+
+</body>
+</html>
