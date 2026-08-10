@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Chat ( CJP )</title>
 
 <style>
@@ -10,20 +10,20 @@
 
 body{
 margin:0;
-font-family:Arial,sans-serif;
-background:#101827;
-color:white;
 height:100vh;
 display:flex;
-flex-direction:column
+flex-direction:column;
+font-family:Arial,sans-serif;
+background:#101827;
+color:white
 }
 
 .header{
-background:#1f2937;
 padding:16px;
 text-align:center;
 font-size:23px;
-font-weight:bold
+font-weight:bold;
+background:#1f2937
 }
 
 #chat{
@@ -33,11 +33,12 @@ padding:15px
 }
 
 .message{
-max-width:84%;
+max-width:88%;
 padding:12px 15px;
 margin:8px 0;
 border-radius:16px;
-line-height:1.45;
+line-height:1.5;
+white-space:pre-wrap;
 word-wrap:break-word
 }
 
@@ -54,30 +55,29 @@ margin-right:auto
 
 .bottom{
 background:#1f2937;
-padding:10px
+padding:9px
 }
 
 .status{
+height:20px;
 text-align:center;
-min-height:22px;
 font-size:13px;
-color:#b9c3d0;
-padding:3px
+color:#aeb8c5
 }
 
 .talk{
 width:100%;
-height:52px;
+height:50px;
 border:0;
-border-radius:26px;
+border-radius:25px;
 background:#059669;
 color:white;
-font-size:17px;
+font-size:16px;
 font-weight:bold;
 margin-bottom:8px
 }
 
-.talk.listening{
+.talk.on{
 background:#dc2626
 }
 
@@ -112,10 +112,9 @@ font-size:18px
 background:#059669
 }
 
-.mic.listening{
+.mic.on{
 background:#dc2626
 }
-
 </style>
 </head>
 
@@ -124,12 +123,19 @@ background:#dc2626
 <div class="header">Chat ( CJP )</div>
 
 <div id="chat">
+<div class="message bot">Hello! 👋 I'm Chat ( CJP ).
 
-<div class="message bot">
-Hello! 👋 I'm Chat ( CJP ).<br><br>
-I can chat, solve maths, calculate dates, tell worldwide time, remember things during this session, and use voice. 🧠
-</div>
+🧮 Strong maths mode is ready.
+🎤 You can speak your questions.
+🔊 I can speak my answers.
 
+Try:
+√144
+2^10
+25% of 800
+sin 30
+3x + 7 = 22
+x² - 5x + 6 = 0</div>
 </div>
 
 <div class="bottom">
@@ -143,77 +149,65 @@ I can chat, solve maths, calculate dates, tell worldwide time, remember things d
 <div class="row">
 
 <input id="input"
-placeholder="Message Chat ( CJP )..."
+placeholder="Ask CJP anything..."
 autocomplete="off">
 
 <button id="mic" class="mic" onclick="listen()">🎤</button>
 
-<button onclick="toggleSpeech()">🔊</button>
+<button onclick="toggleVoice()">🔊</button>
 
 <button onclick="send()">➤</button>
 
 </div>
-
 </div>
+
 
 <script>
 
-/* =========================
-   SETTINGS
-========================= */
+/* =====================================================
+   CJP SETTINGS
+===================================================== */
 
 let voice=true;
 let recognition=null;
 let listening=false;
 
-let memory={
-name:null,
-facts:[]
-};
 
-
-/* =========================
-   BASIC UI
-========================= */
+/* =====================================================
+   UI
+===================================================== */
 
 function addMessage(text,type){
 
-const box=document.createElement("div");
+const d=document.createElement("div");
 
-box.className="message "+type;
+d.className="message "+type;
+d.textContent=text;
 
-box.textContent=text;
+document.getElementById("chat").appendChild(d);
 
-document.getElementById("chat").appendChild(box);
+const c=document.getElementById("chat");
+c.scrollTop=c.scrollHeight;
+}
 
-const chat=document.getElementById("chat");
-
-chat.scrollTop=chat.scrollHeight;
+function setStatus(t){
+document.getElementById("status").textContent=t;
 }
 
 
-function status(text){
-
-document.getElementById("status").textContent=text;
-}
-
-
-/* =========================
+/* =====================================================
    VOICE OUTPUT
-========================= */
+===================================================== */
 
 function speak(text){
 
 if(!voice)return;
-
 if(!("speechSynthesis" in window))return;
 
 speechSynthesis.cancel();
 
-let clean=text.replace(
-/[🧠🧮🌍📅🎤🔊🔇👋😊😎💙🤝]/g,
-""
-);
+let clean=text
+.replace(/[🧮📐📊🔢√≈🎤🔊🔇👋😊😎💙]/g,"");
 
 let u=new SpeechSynthesisUtterance(clean);
 
@@ -224,68 +218,53 @@ u.pitch=1;
 speechSynthesis.speak(u);
 }
 
-
-function toggleSpeech(){
+function toggleVoice(){
 
 voice=!voice;
 
 if(!voice){
-
 speechSynthesis.cancel();
-
 addMessage("🔇 Voice replies OFF","bot");
-
 }else{
-
 addMessage("🔊 Voice replies ON","bot");
-
 speak("Voice replies are on");
 }
 }
 
 
-/* =========================
+/* =====================================================
    VOICE INPUT
-========================= */
+===================================================== */
 
 function resetMic(){
 
 listening=false;
 
-let m=document.getElementById("mic");
-let t=document.getElementById("talk");
+document.getElementById("mic").classList.remove("on");
+document.getElementById("mic").textContent="🎤";
 
-m.classList.remove("listening");
-m.textContent="🎤";
+document.getElementById("talk").classList.remove("on");
+document.getElementById("talk").textContent="🎤 TAP TO TALK";
 
-t.classList.remove("listening");
-t.textContent="🎤 TAP TO TALK";
-
-status("Ready");
+setStatus("Ready");
 }
-
 
 function listen(){
 
 if(listening){
 
-try{
-
-if(recognition)recognition.stop();
-
-}catch(e){}
-
+try{recognition.stop()}catch(e){}
 return;
 }
 
-let SR=
+const SR=
 window.SpeechRecognition||
 window.webkitSpeechRecognition;
 
 if(!SR){
 
 addMessage(
-"Voice input isn't supported here. Try Chrome.",
+"Voice input isn't supported by this browser. Try Chrome.",
 "bot"
 );
 
@@ -301,63 +280,52 @@ recognition.maxAlternatives=1;
 
 listening=true;
 
-document.getElementById("mic").classList.add("listening");
+document.getElementById("mic").classList.add("on");
 document.getElementById("mic").textContent="🔴";
 
-document.getElementById("talk").classList.add("listening");
+document.getElementById("talk").classList.add("on");
 document.getElementById("talk").textContent="🔴 LISTENING...";
 
-status("Listening... speak now 🎤");
+setStatus("Listening...");
 
 try{
-
 recognition.start();
-
 }catch(e){
-
 resetMic();
-
 return;
 }
 
+recognition.onresult=function(e){
 
-recognition.onresult=function(event){
-
-let text=
-event.results[0][0].transcript.trim();
+const text=e.results[0][0].transcript.trim();
 
 resetMic();
 
-if(!text)return;
-
+if(text){
 document.getElementById("input").value=text;
-
 send();
+}
 };
 
-
-recognition.onerror=function(event){
+recognition.onerror=function(e){
 
 resetMic();
 
-if(event.error==="not-allowed"){
+if(e.error==="not-allowed"){
 
 addMessage(
-"🎤 Microphone access was denied. Check Chrome's microphone permission.",
+"🎤 Microphone permission was denied. Allow microphone access for Chrome.",
 "bot"
 );
 
-}else if(event.error==="network"){
+}else if(e.error==="network"){
 
 addMessage(
 "🌐 Voice recognition needs an internet connection.",
 "bot"
 );
 
-}else if(
-event.error!=="no-speech" &&
-event.error!=="aborted"
-){
+}else if(e.error!=="aborted" && e.error!=="no-speech"){
 
 addMessage(
 "🎤 I couldn't understand that. Please try again.",
@@ -366,70 +334,46 @@ addMessage(
 }
 };
 
-
 recognition.onend=function(){
-
 resetMic();
-
 recognition=null;
 };
-
 }
 
 
-/* =========================
-   NUMBER WORDS
-========================= */
+/* =====================================================
+   MATH NORMALIZATION
+===================================================== */
 
-const numbers={
+function normalizeMath(s){
 
-zero:0,
-one:1,
-two:2,
-three:3,
-four:4,
-five:5,
-six:6,
-seven:7,
-eight:8,
-nine:9,
-ten:10,
-eleven:11,
-twelve:12,
-thirteen:13,
-fourteen:14,
-fifteen:15,
-sixteen:16,
-seventeen:17,
-eighteen:18,
-nineteen:19,
-twenty:20,
-thirty:30,
-forty:40,
-fifty:50,
-sixty:60,
-seventy:70,
-eighty:80,
-ninety:90,
-hundred:100,
-thousand:1000
-};
+s=s.toLowerCase().trim();
 
-
-/* =========================
-   MATH
-========================= */
-
-function math(text){
-
-let s=text.toLowerCase();
+/* Unicode */
 
 s=s
-.replace(/what is/g,"")
-.replace(/calculate/g,"")
-.replace(/solve/g,"")
-.replace(/equals/g,"")
-.replace(/equal to/g,"")
+.replace(/²/g,"^2")
+.replace(/³/g,"^3")
+.replace(/⁴/g,"^4")
+.replace(/⁵/g,"^5")
+.replace(/⁶/g,"^6")
+.replace(/⁷/g,"^7")
+.replace(/⁸/g,"^8")
+.replace(/⁹/g,"^9")
+.replace(/⁰/g,"^0")
+.replace(/√/g,"sqrt ")
+.replace(/π/g,"pi")
+.replace(/∞/g,"infinity")
+.replace(/×/g,"*")
+.replace(/÷/g,"/")
+.replace(/−/g,"-");
+
+/* Spoken maths */
+
+s=s
+.replace(/square root of/g,"sqrt")
+.replace(/cube root of/g,"cbrt")
+.replace(/nth root of/g,"root")
 .replace(/multiplied by/g,"*")
 .replace(/multiply by/g,"*")
 .replace(/times/g,"*")
@@ -439,72 +383,743 @@ s=s
 .replace(/subtract/g,"-")
 .replace(/divided by/g,"/")
 .replace(/divide by/g,"/")
-.replace(/over/g,"/")
-.replace(/percent of/g,"%")
-.replace(/percentage of/g,"%")
-.replace(/×/g,"*")
-.replace(/÷/g,"/")
-.replace(/\?/g,"");
+.replace(/to the power of/g,"^")
+.replace(/raised to/g,"^")
+.replace(/power of/g,"^")
+.replace(/log base/g,"log")
+.replace(/percentage of/g,"% of")
+.replace(/percent of/g,"% of");
 
-for(let word in numbers){
+/* Remove common question words */
 
-s=s.replace(
-new RegExp("\\b"+word+"\\b","g"),
-numbers[word]
-);
+s=s
+.replace(/^what is /,"")
+.replace(/^calculate /,"")
+.replace(/^solve /,"")
+.replace(/^find /,"")
+.replace(/^evaluate /,"")
+.replace(/^answer /,"")
+.replace(/\?$/,"")
+.trim();
+
+return s;
 }
 
-s=s.replace(/\bsquare root of\s+(\d+(\.\d+)?)/g,
-"sqrt($1)");
 
-s=s.replace(/\bsqrt\s*\(([^)]+)\)/g,
-"Math.sqrt($1)");
+/* =====================================================
+   TOKENIZER
+===================================================== */
 
-s=s.replace(/\bto the power of\b/g,"**");
-s=s.replace(/\bpower of\b/g,"**");
+function tokenize(s){
 
-s=s.trim();
+const tokens=[];
 
-if(!/^[0-9+\-*/().%\s*]+$/.test(s)){
+let i=0;
 
-if(!s.includes("sqrt("))return null;
+while(i<s.length){
+
+let ch=s[i];
+
+if(/\s/.test(ch)){
+i++;
+continue;
 }
 
-try{
+/* number */
 
-let expression=s;
+if(/[0-9.]/.test(ch)){
 
-if(expression.includes("sqrt(")){
+let start=i;
 
-expression=expression.replace(
-/sqrt\(([^)]+)\)/g,
-"Math.sqrt($1)"
-);
-}
+while(
+i<s.length &&
+/[0-9.eE]/.test(s[i])
+){
 
-let result=Function(
-'"use strict";return ('+
-expression+
-')'
-)();
+i++;
 
 if(
-typeof result==="number" &&
-Number.isFinite(result)
+(s[i-1]==="e"||s[i-1]==="E") &&
+(s[i]==="+"||s[i]==="-")
 ){
+i++;
+}
+}
+
+tokens.push({
+type:"number",
+value:Number(s.slice(start,i))
+});
+
+continue;
+}
+
+/* letters */
+
+if(/[a-zA-Z]/.test(ch)){
+
+let start=i;
+
+while(
+i<s.length &&
+/[a-zA-Z]/.test(s[i])
+)i++;
+
+tokens.push({
+type:"name",
+value:s.slice(start,i)
+});
+
+continue;
+}
+
+/* operators */
+
+if("+-*/^%(),!".includes(ch)){
+
+tokens.push({
+type:ch,
+value:ch
+});
+
+i++;
+continue;
+}
+
+throw new Error("Unknown symbol: "+ch);
+}
+
+tokens.push({type:"EOF"});
+
+return tokens;
+}
+
+
+/* =====================================================
+   EXPRESSION PARSER
+===================================================== */
+
+class Parser{
+
+constructor(tokens){
+this.t=tokens;
+this.i=0;
+}
+
+peek(){
+return this.t[this.i];
+}
+
+eat(type){
+
+if(this.peek().type===type){
+return this.t[this.i++];
+}
+
+throw new Error("Expected "+type);
+}
+
+expression(){
+return this.addSub();
+}
+
+addSub(){
+
+let x=this.mulDiv();
+
+while(
+this.peek().type==="+"||
+this.peek().type==="-"
+){
+
+let op=this.t[this.i++].type;
+let y=this.mulDiv();
+
+x=op==="+"?x+y:x-y;
+}
+
+return x;
+}
+
+mulDiv(){
+
+let x=this.power();
+
+while(
+this.peek().type==="*"||
+this.peek().type==="/"||
+this.peek().type==="%"
+){
+
+let op=this.t[this.i++].type;
+let y=this.power();
+
+if(op==="*")x*=y;
+else if(op==="/"){
+
+if(y===0)throw new Error("Division by zero");
+
+x/=y;
+
+}else{
+
+x=x*y/100;
+}
+}
+
+return x;
+}
+
+power(){
+
+let x=this.unary();
+
+if(this.peek().type==="^"){
+
+this.i++;
+let y=this.power();
+
+x=Math.pow(x,y);
+}
+
+return x;
+}
+
+unary(){
+
+if(this.peek().type==="+"){
+this.i++;
+return this.unary();
+}
+
+if(this.peek().type==="-"){
+this.i++;
+return -this.unary();
+}
+
+return this.postfix();
+}
+
+postfix(){
+
+let x=this.primary();
+
+while(this.peek().type==="!"){
+
+this.i++;
+
+x=factorial(x);
+}
+
+return x;
+}
+
+primary(){
+
+let tok=this.peek();
+
+if(tok.type==="number"){
+
+this.i++;
+return tok.value;
+}
+
+if(tok.type==="("){
+
+this.i++;
+
+let x=this.expression();
+
+this.eat(")");
+
+return x;
+}
+
+if(tok.type==="name"){
+
+this.i++;
+
+let name=tok.value;
+
+if(name==="pi")return Math.PI;
+if(name==="e")return Math.E;
+
+if(name==="infinity")
+return Infinity;
+
+/* Function */
+
+if(this.peek().type==="("){
+
+this.i++;
+
+let a=this.expression();
+
+this.eat(")");
+
+return functionValue(name,a);
+}
+
+/* Functions without parentheses */
+
+if(
+name==="sqrt"||
+name==="cbrt"||
+name==="sin"||
+name==="cos"||
+name==="tan"||
+name==="asin"||
+name==="acos"||
+name==="atan"||
+name==="ln"||
+name==="log"||
+name==="abs"
+){
+
+let a=this.primary();
+
+return functionValue(name,a);
+}
+
+throw new Error("Unknown name: "+name);
+}
+
+throw new Error("Invalid expression");
+}
+}
+
+
+/* =====================================================
+   FUNCTIONS
+===================================================== */
+
+function factorial(n){
+
+if(!Number.isInteger(n)||n<0||n>170){
+
+throw new Error("Factorial needs an integer from 0 to 170");
+}
+
+let r=1;
+
+for(let i=2;i<=n;i++)r*=i;
+
+return r;
+}
+
+function functionValue(name,x){
+
+switch(name){
+
+case "sqrt":
+if(x<0)throw new Error("Square root of a negative number is not real");
+return Math.sqrt(x);
+
+case "cbrt":
+return Math.cbrt(x);
+
+case "sin":
+return Math.sin(x*Math.PI/180);
+
+case "cos":
+return Math.cos(x*Math.PI/180);
+
+case "tan":
+return Math.tan(x*Math.PI/180);
+
+case "asin":
+return Math.asin(x)*180/Math.PI;
+
+case "acos":
+return Math.acos(x)*180/Math.PI;
+
+case "atan":
+return Math.atan(x)*180/Math.PI;
+
+case "ln":
+if(x<=0)throw new Error("ln needs a positive number");
+return Math.log(x);
+
+case "log":
+if(x<=0)throw new Error("log needs a positive number");
+return Math.log10(x);
+
+case "abs":
+return Math.abs(x);
+
+default:
+throw new Error("Unknown function");
+}
+}
+
+
+/* =====================================================
+   EVALUATE NUMERICAL MATH
+===================================================== */
+
+function evaluateExpression(s){
+
+let p=new Parser(tokenize(s));
+
+let result=p.expression();
+
+if(p.peek().type!=="EOF"){
+throw new Error("Incomplete expression");
+}
+
+if(!Number.isFinite(result)){
+throw new Error("Result is too large or invalid");
+}
 
 return result;
 }
 
-}catch(e){}
+
+/* =====================================================
+   FRACTION
+===================================================== */
+
+function gcd(a,b){
+
+a=Math.abs(a);
+b=Math.abs(b);
+
+while(b){
+let t=a%b;
+a=b;
+b=t;
+}
+
+return a;
+}
+
+function fractionToDecimal(s){
+
+let m=s.match(
+/^\s*(-?\d+)\s*\/\s*(-?\d+)\s*$/
+);
+
+if(!m)return null;
+
+let a=Number(m[1]);
+let b=Number(m[2]);
+
+if(b===0)return null;
+
+let g=gcd(a,b);
+
+return {
+fraction:(a/g)+"/"+(b/g),
+decimal:a/b
+};
+}
+
+
+/* =====================================================
+   PERCENTAGE
+===================================================== */
+
+function percentageAnswer(s){
+
+let m=s.match(
+/^\s*(-?\d+(?:\.\d+)?)\s*%\s*(?:of)\s*(-?\d+(?:\.\d+)?)\s*$/
+);
+
+if(!m)return null;
+
+let p=Number(m[1]);
+let n=Number(m[2]);
+
+return p/100*n;
+}
+
+
+/* =====================================================
+   LINEAR EQUATION
+===================================================== */
+
+function linearEquation(s){
+
+s=s.replace(/\s+/g,"");
+
+if(!s.includes("="))return null;
+
+if(!/[a-z]/i.test(s))return null;
+
+let parts=s.split("=");
+
+if(parts.length!==2)return null;
+
+let variable=(s.match(/[a-z]/i)||[])[0];
+
+if(!variable)return null;
+
+function side(expr){
+
+expr=expr.replace(
+new RegExp(variable,"g"),
+"x"
+);
+
+let f=expr
+.replace(/-/g,"+-")
+.split("+")
+.filter(Boolean);
+
+let a=0;
+let b=0;
+
+for(let term of f){
+
+if(term==="x"){
+a+=1;
+continue;
+}
+
+if(term==="-x"){
+a-=1;
+continue;
+}
+
+if(term.endsWith("x")){
+
+let n=term.slice(0,-1);
+
+if(n===""||n==="+")a+=1;
+else if(n==="-")a-=1;
+else a+=Number(n);
+
+}else{
+
+b+=Number(term);
+}
+}
+
+return [a,b];
+}
+
+try{
+
+let L=side(parts[0]);
+let R=side(parts[1]);
+
+let a=L[0]-R[0];
+let b=R[1]-L[1];
+
+if(a===0){
+
+if(b===0)return "Every value is a solution.";
+return "No solution.";
+}
+
+let x=b/a;
+
+return "📐 "+variable+" = "+formatNumber(x);
+
+}catch(e){
 
 return null;
 }
 
 
-/* =========================
-   TIME ZONES
-========================= */
+/* =====================================================
+   QUADRATIC EQUATION
+===================================================== */
+
+function quadraticEquation(s){
+
+s=s.replace(/\s+/g,"");
+
+if(!s.includes("="))return null;
+if(!s.includes("^2"))return null;
+
+let parts=s.split("=");
+
+if(parts.length!==2)return null;
+
+let variable=(s.match(/[a-z]/i)||[])[0];
+
+if(!variable)return null;
+
+function coefficients(expr){
+
+expr=expr.replace(
+new RegExp(variable,"g"),
+"x"
+);
+
+expr=expr.replace(/-/g,"+-");
+
+let terms=expr.split("+").filter(Boolean);
+
+let A=0,B=0,C=0;
+
+for(let term of terms){
+
+if(term.includes("x^2")){
+
+let n=term.replace("x^2","");
+
+if(n===""||n==="+")n=1;
+if(n==="-")n=-1;
+
+A+=Number(n);
+
+}else if(term.includes("x")){
+
+let n=term.replace("x","");
+
+if(n===""||n==="+")n=1;
+if(n==="-")n=-1;
+
+B+=Number(n);
+
+}else{
+
+C+=Number(term);
+}
+}
+
+return [A,B,C];
+}
+
+try{
+
+let L=coefficients(parts[0]);
+let R=coefficients(parts[1]);
+
+let A=L[0]-R[0];
+let B=L[1]-R[1];
+let C=L[2]-R[2];
+
+if(A===0)return null;
+
+let D=B*B-4*A*C;
+
+if(D<0){
+
+return "📐 No real solutions. The discriminant is negative.";
+}
+
+if(D===0){
+
+let x=-B/(2*A);
+
+return "📐 One real solution:\nx = "+
+formatNumber(x);
+}
+
+let x1=(-B+Math.sqrt(D))/(2*A);
+let x2=(-B-Math.sqrt(D))/(2*A);
+
+return "📐 Two real solutions:\nx₁ = "+
+formatNumber(x1)+
+"\nx₂ = "+
+formatNumber(x2);
+
+}catch(e){
+
+return null;
+}
+
+
+/* =====================================================
+   FORMATTING
+===================================================== */
+
+function formatNumber(n){
+
+if(Math.abs(n)<1e-12)n=0;
+
+if(
+Math.abs(n)>=1e12||
+(Math.abs(n)>0&&Math.abs(n)<1e-9)
+){
+
+return n.toExponential(10)
+.replace(/\.?0+e/,"e");
+}
+
+return Number(
+n.toFixed(12)
+).toString();
+}
+
+
+/* =====================================================
+   MATH ENGINE
+===================================================== */
+
+function solveMath(text){
+
+let s=normalizeMath(text);
+
+/* percentage */
+
+let p=percentageAnswer(s);
+
+if(p!==null){
+return "🧮 "+formatNumber(p);
+}
+
+/* quadratic */
+
+let q=quadraticEquation(s);
+
+if(q!==null){
+return q;
+}
+
+/* linear */
+
+let l=linearEquation(s);
+
+if(l!==null){
+return l;
+}
+
+/* fraction */
+
+let f=fractionToDecimal(s);
+
+if(f!==null){
+
+return "🧮 "+
+f.fraction+
+" = "+
+formatNumber(f.decimal);
+}
+
+/* ordinary expression */
+
+try{
+
+/*
+Only try this when the expression looks
+like mathematics.
+*/
+
+if(
+/^[0-9a-zA-Zπ+\-*/^%().\s]+$/.test(s)
+){
+
+let result=evaluateExpression(s);
+
+return "🧮 Answer: "+formatNumber(result);
+}
+
+}catch(e){
+
+return null;
+}
+
+return null;
+}
+
+
+/* =====================================================
+   DATE & TIME
+===================================================== */
 
 const zones={
 
@@ -542,19 +1157,14 @@ russia:"Europe/Moscow",
 toronto:"America/Toronto",
 canada:"America/Toronto",
 
-"hong kong":"Asia/Hong_Kong",
 seoul:"Asia/Seoul",
 korea:"Asia/Seoul",
 
-"cape town":"Africa/Johannesburg",
-johannesburg:"Africa/Johannesburg",
-
-cairo:"Africa/Cairo",
-egypt:"Africa/Cairo"
+beijing:"Asia/Shanghai",
+china:"Asia/Shanghai"
 };
 
-
-function getTime(text){
+function timeAnswer(text){
 
 let lower=text.toLowerCase();
 
@@ -562,9 +1172,7 @@ for(let city in zones){
 
 if(lower.includes(city)){
 
-try{
-
-let time=new Intl.DateTimeFormat(
+let t=new Intl.DateTimeFormat(
 "en-US",
 {
 timeZone:zones[city],
@@ -576,53 +1184,27 @@ timeStyle:"medium"
 return "🌍 Current time in "+
 city.charAt(0).toUpperCase()+
 city.slice(1)+
-" is "+time;
-
-}catch(e){}
+" is "+t;
 }
 }
 
 return null;
 }
-
-
-/* =========================
-   DATE
-========================= */
 
 function dateAnswer(text){
 
-let lower=text.toLowerCase();
-
-let now=new Date();
+let l=text.toLowerCase();
 
 if(
-lower.includes("today") &&
-(
-lower.includes("date")||
-lower.includes("day")
-)
+l.includes("today")||
+l.includes("date")||
+l.includes("what day")
 ){
 
-return "📅 Today is "+
-now.toLocaleDateString(
-"en-IN",
-{
-weekday:"long",
-year:"numeric",
-month:"long",
-day:"numeric"
-}
-);
-}
-
-if(
-lower.includes("what day")||
-lower.includes("which day")
-){
+let d=new Date();
 
 return "📅 Today is "+
-now.toLocaleDateString(
+d.toLocaleDateString(
 "en-IN",
 {
 weekday:"long",
@@ -637,275 +1219,101 @@ return null;
 }
 
 
-/* =========================
-   MEMORY
-========================= */
-
-function remember(text){
-
-let lower=text.toLowerCase();
-
-let m=text.match(
-/my name is\s+([a-zA-Z ]+)/i
-);
-
-if(m){
-
-memory.name=m[1].trim();
-
-return "Nice to meet you, "+
-memory.name+"! I'll remember your name during this session. 😊";
-}
-
-if(
-lower.includes("remember that")
-){
-
-let fact=text
-.replace(/remember that/i,"")
-.trim();
-
-if(fact){
-
-memory.facts.push(fact);
-
-return "Got it! I'll remember that during this chat. 🧠";
-}
-}
-
-return null;
-}
-
-
-/* =========================
-   MEMORY QUESTIONS
-========================= */
-
-function memoryAnswer(text){
-
-let lower=text.toLowerCase();
-
-if(
-lower.includes("what is my name")||
-lower.includes("do you know my name")
-){
-
-if(memory.name){
-
-return "Your name is "+memory.name+". 😊";
-}
-
-return "You haven't told me your name yet.";
-}
-
-if(
-lower.includes("what do you remember")
-){
-
-if(memory.facts.length===0){
-
-return "I don't have any saved facts from this chat yet.";
-}
-
-return "I remember: "+
-memory.facts.join("; ");
-}
-
-return null;
-}
-
-
-/* =========================
+/* =====================================================
    CHAT BRAIN
-========================= */
+===================================================== */
 
-function reply(text){
+function getReply(text){
 
 let lower=text.toLowerCase().trim();
 
+/* Maths first */
 
-/* MEMORY */
+let math=solveMath(text);
 
-let r=remember(text);
+if(math!==null)return math;
 
-if(r)return r;
+/* Time */
 
-r=memoryAnswer(text);
+let time=timeAnswer(text);
 
-if(r)return r;
+if(time)return time;
 
+/* Date */
 
-/* TIME */
+let date=dateAnswer(text);
 
-r=getTime(text);
+if(date)return date;
 
-if(r)return r;
-
-
-/* DATE */
-
-r=dateAnswer(text);
-
-if(r)return r;
-
-
-/* MATH */
-
-r=math(text);
-
-if(r!==null){
-
-return "🧮 The answer is "+r;
-}
-
-
-/* GREETINGS */
+/* Greetings */
 
 if(
 /^(hi|hello|hey|hii|helo)\b/.test(lower)
 ){
 
-return "Hello! 👋 I'm Chat ( CJP ). How can I help you?";
+return "Hello! 👋 I'm CJP. Ask me a maths problem!";
 }
 
-
-/* HOW ARE YOU */
-
-if(lower.includes("how are you")){
-
-return "I'm doing great! 😎 Ready to chat.";
-}
-
-
-/* NAME */
+/* Identity */
 
 if(
 lower.includes("your name")||
 lower.includes("who are you")
 ){
 
-return "My name is Chat ( CJP ). 🤖";
+return "I'm Chat ( CJP ). 🧠";
 }
 
-
-/* AGE */
-
-if(lower.includes("how old are you")){
-
-return "I'm software, so I don't have a human age. 😄";
-}
-
-
-/* THANKS */
+/* Help */
 
 if(
-lower.includes("thank you")||
-lower==="thanks"||
-lower.includes("thank u")
+lower==="help"||
+lower.includes("what can you do")
 ){
 
-return "You're welcome! 😊";
+return "🧠 I can solve numerical expressions, roots, powers, percentages, fractions, trigonometry, logarithms, linear equations and many quadratic equations. I can also tell time and date and use voice.";
 }
 
+/* Voice */
 
-/* HELP */
+if(lower.includes("voice")){
+
+return "🎤 Tap TAP TO TALK and speak your question.";
+}
+
+/* Thanks */
 
 if(
-lower.includes("what can you do")||
-lower==="help"
+lower.includes("thank")||
+lower==="thanks"
 ){
 
-return "I can chat, solve maths, calculate dates, tell worldwide time, remember information during this session, listen to voice, and speak my answers. 🧠";
+return "You're welcome! 😎";
 }
 
-
-/* CAPABILITIES */
-
-if(
-lower.includes("can you do maths")||
-lower.includes("can you calculate")
-){
-
-return "Yes! Try something like 25 × 8, 100 divided by 4, 20 plus 30, or square root of 144. 🧮";
-}
-
-
-/* FRIEND */
-
-if(lower.includes("friend")){
-
-return "Of course! I'm happy to chat with you. 🤝";
-}
-
-
-/* HAPPY */
-
-if(
-lower.includes("happy")||
-lower.includes("awesome")||
-lower.includes("great")
-){
-
-return "That's awesome! 😎";
-}
-
-
-/* SAD */
-
-if(
-lower.includes("sad")||
-lower.includes("upset")
-){
-
-return "I'm sorry you're feeling that way. I hope things get better. 💙";
-}
-
-
-/* WEATHER */
-
-if(lower.includes("weather")){
-
-return "I can't access live weather data in this offline version. 🌍";
-}
-
-
-/* INTERNET */
-
-if(
-lower.includes("internet")||
-lower.includes("online")
-){
-
-return "I'm running as a browser-based chatbot. I don't automatically have access to the internet.";
-}
-
-
-/* BYE */
+/* Bye */
 
 if(
 lower==="bye"||
 lower==="goodbye"
 ){
 
-return "Goodbye! 👋 See you later!";
+return "Goodbye! 👋";
+}
+
+return "I couldn't recognize that as a supported problem yet. Try writing the maths expression directly, such as √144, 2^10, 25% of 800, or 3x + 7 = 22.";
 }
 
 
-/* DEFAULT */
-
-return "I'm still a local chatbot, but I'm learning more skills. Try asking me about maths, time, dates, or tell me your name.";
-}
-
-
-/* =========================
+/* =====================================================
    SEND
-========================= */
+===================================================== */
 
 function send(){
 
-let input=document.getElementById("input");
+const input=document.getElementById("input");
 
-let text=input.value.trim();
+const text=input.value.trim();
 
 if(!text)return;
 
@@ -913,35 +1321,32 @@ addMessage(text,"user");
 
 input.value="";
 
-status("Thinking...");
+setStatus("Thinking...");
 
 setTimeout(()=>{
 
-let answer=reply(text);
+const answer=getReply(text);
 
 addMessage(answer,"bot");
 
 speak(answer);
 
-status("Ready");
+setStatus("Ready");
 
-},300);
+},250);
 }
 
 
-/* =========================
+/* =====================================================
    ENTER
-========================= */
+===================================================== */
 
 document.getElementById("input")
-.addEventListener(
-"keydown",
-function(e){
+.addEventListener("keydown",e=>{
 
 if(e.key==="Enter")send();
 
 });
-
 
 </script>
 
